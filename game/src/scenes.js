@@ -1,112 +1,89 @@
-"use strict";
-/*
- * Tumbleworks scenes: the prebuilt constructions that show what the
- * sandbox can do. Every scene is plain engine bodies - towers, ramps,
- * a car - so the player can smash, rebuild and remix them freely.
- */
+// Tumbleworks v3 scenes: four ready-made constructions that show
+// off the engine — a brick tower with a wrecking ramp, a pyramid,
+// a car jump, and a domino run. Each returns fresh dynamic bodies;
+// the stage itself (floor and walls) is added by the game shell.
+import { makeBox, makeCircle } from "./engine.js";
 
-const STAGE_W = 1280, STAGE_H = 800, FLOOR_Y = 756;
+const BRICK = "#c96f4a";
+const BRICK2 = "#d98a5a";
+const WOOD = "#c8a165";
+const STEEL = "#8d99ae";
+const GOLD = "#f2c14e";
+const RUBBER = "#ef476f";
 
-function addStage(E, world) {
-  // Keep every part inside the stage even if a hard squeeze shoves
-  // one through a seam for a step (the engine clamps to these).
-  world.bounds = { minX: 2, maxX: STAGE_W - 2, maxY: FLOOR_Y - 6 };
-  // Ground and side walls as static boxes.
-  E.addBody(world, E.makeBox(STAGE_W / 2, FLOOR_Y + 22, STAGE_W + 80, 44,
-    { isStatic: true, material: "ground", friction: 0.9 }));
-  E.addBody(world, E.makeBox(-18, STAGE_H / 2, 36, STAGE_H * 2,
-    { isStatic: true, material: "ground" }));
-  E.addBody(world, E.makeBox(STAGE_W + 18, STAGE_H / 2, 36, STAGE_H * 2,
-    { isStatic: true, material: "ground" }));
-}
-
-function buildTower(E, world) {
-  addStage(E, world);
-  const baseX = 860;
-  // Two columns of bricks with plank lintels: a little castle tower.
-  // A cursor walks up the tower so every part rests exactly on the one
-  // below it - no overlaps, no gaps, so the tower stands until hit.
-  let cursor = FLOOR_Y;
+export function towerScene() {
+  const bodies = [];
+  const baseX = 815, floorY = 738;
+  // Four storeys: two upright bricks with a plank lintel on top.
   for (let level = 0; level < 4; level++) {
-    E.addBody(world, E.makeBox(baseX - 64, cursor - 20, 48, 40, { material: "brick" }));
-    E.addBody(world, E.makeBox(baseX + 64, cursor - 20, 48, 40, { material: "brick" }));
-    cursor -= 40;
-    E.addBody(world, E.makeBox(baseX, cursor - 8, 180, 16, { material: "wood" }));
-    cursor -= 16;
+    const y = floorY - 20 - level * 56;
+    bodies.push(makeBox(baseX - 64, y, 48, 40, { color: level % 2 ? BRICK : BRICK2, kind: "brick" }));
+    bodies.push(makeBox(baseX + 64, y, 48, 40, { color: level % 2 ? BRICK2 : BRICK, kind: "brick" }));
+    bodies.push(makeBox(baseX, y - 28, 180, 16, { color: WOOD, kind: "plank" }));
   }
-  E.addBody(world, E.makeBox(baseX - 40, cursor - 20, 36, 40, { material: "brick" }));
-  E.addBody(world, E.makeBox(baseX + 40, cursor - 20, 36, 40, { material: "brick" }));
-  cursor -= 40;
-  E.addBody(world, E.makeBox(baseX, cursor - 7, 150, 14, { material: "wood" }));
-  cursor -= 14;
-  E.addBody(world, E.makeCircle(baseX, cursor - 24, 24, { material: "gold", restitution: 0.45 }));
-  // A ramp on the left, sloping down toward the tower, with a heavy
-  // wrecking ball poised at its top. The lane between the ramp and
-  // the tower is kept clear so the ball arrives at full speed.
-  E.addBody(world, E.makeBox(280, 636, 480, 18,
-    { isStatic: true, material: "ramp", angle: 0.22, friction: 0.25 }));
-  E.addBody(world, E.makeBox(110, 693, 24, 130, { isStatic: true, material: "ramp" }));
-  E.addBody(world, E.makeCircle(110, 556, 40, { material: "wreck", density: 5, friction: 0.3 }));
-  // Loose props wait on the far side of the tower.
-  E.addBody(world, E.makeCircle(1090, FLOOR_Y - 20, 20, { material: "rubber", restitution: 0.7 }));
-  E.addBody(world, E.makeBox(1150, FLOOR_Y - 15, 64, 30, { material: "crate" }));
-  E.addBody(world, E.makeBox(1150, FLOOR_Y - 45, 52, 28, { material: "crate" }));
+  const topY = floorY - 20 - 4 * 56 - 8;
+  bodies.push(makeCircle(baseX, topY - 18, 17, { color: GOLD, density: 1.4, kind: "goldball", label: "★" }));
+  // Wrecking ramp to the left of the tower, heavy ball on its pad.
+  bodies.push(makeBox(430, 640, 480, 18, { static: true, angle: 0.22, color: "#6c757d", kind: "ramp" }));
+  bodies.push(makeBox(228, 512, 54, 14, { static: true, color: "#6c757d", kind: "pad" }));
+  bodies.push(makeCircle(228, 512 - 14 - 26, 26, { color: STEEL, density: 3.2, kind: "wreckball", label: "●" }));
+  // A few loose crates waiting to be thrown at things.
+  bodies.push(makeBox(120, floorY - 21, 42, 42, { color: WOOD, kind: "crate" }));
+  bodies.push(makeBox(120, floorY - 63, 42, 42, { color: WOOD, kind: "crate" }));
+  return bodies;
 }
 
-function buildPyramid(E, world) {
-  addStage(E, world);
-  const cx = 640, size = 46;
-  for (let row = 0; row < 6; row++) {
-    const n = 6 - row;
-    const y = FLOOR_Y - size / 2 - row * (size + 1);
-    for (let i = 0; i < n; i++) {
-      const x = cx + (i - (n - 1) / 2) * (size + 2);
-      E.addBody(world, E.makeBox(x, y, size, size, { material: "brick" }));
+export function pyramidScene() {
+  const bodies = [];
+  const floorY = 738, cx = 640;
+  const rows = 6;
+  for (let row = 0; row < rows; row++) {
+    const count = rows - row;
+    const y = floorY - 21 - row * 43;
+    for (let i = 0; i < count; i++) {
+      const x = cx + (i - (count - 1) / 2) * 46;
+      bodies.push(makeBox(x, y, 42, 42, { color: row % 2 ? BRICK : BRICK2, kind: "brick" }));
     }
   }
-  E.addBody(world, E.makeCircle(cx, FLOOR_Y - 6 * (size + 1) - 26, 25,
-    { material: "gold", restitution: 0.45 }));
-  // Bowling balls on both sides, ready to roll in.
-  E.addBody(world, E.makeCircle(120, FLOOR_Y - 26, 26, { material: "wreck", density: 2.6 }));
-  E.addBody(world, E.makeCircle(1160, FLOOR_Y - 26, 26, { material: "wreck", density: 2.6 }));
-  E.addBody(world, E.makeCircle(240, FLOOR_Y - 16, 16, { material: "rubber", restitution: 0.75 }));
+  bodies.push(makeCircle(cx, floorY - 21 - rows * 43 - 16, 16, { color: GOLD, density: 1.3, kind: "goldball", label: "★" }));
+  bodies.push(makeCircle(180, floorY - 30, 30, { color: RUBBER, restitution: 0.72, kind: "bouncy", label: "●" }));
+  bodies.push(makeCircle(1100, floorY - 24, 24, { color: STEEL, density: 2.6, kind: "wreckball", label: "●" }));
+  return bodies;
 }
 
-function buildCar(E, world) {
-  addStage(E, world);
-  // A long launch ramp, a gap, and a crate landing zone.
-  E.addBody(world, E.makeBox(300, 470, 560, 20,
-    { isStatic: true, material: "ramp", angle: 0.30, friction: 0.15 }));
-  E.addBody(world, E.makeBox(905, 668, 330, 20,
-    { isStatic: true, material: "ramp", angle: 0.10, friction: 0.4 }));
-  // The car: one body, drawn as a car with cabin and wheels, so it
-  // holds together down the ramp and through the jump.
-  const carX = 130, carY = 388;
-  const car = E.addBody(world, E.makeBox(carX, carY, 124, 34,
-    { material: "carbody", density: 0.8, friction: 0.55 }));
-  car.vx = 130;
-  // Crates stacked in the landing zone.
-  for (let i = 0; i < 2; i++) {
-    E.addBody(world, E.makeBox(1120, FLOOR_Y - 21 - i * 43, 56, 42, { material: "crate" }));
+export function carJumpScene() {
+  const bodies = [];
+  const floorY = 738;
+  // Launch ramp on the left, landing crates on the right.
+  bodies.push(makeBox(210, 668, 340, 18, { static: true, angle: -0.20, color: "#6c757d", kind: "ramp" }));
+  bodies.push(makeBox(60, 724, 130, 28, { static: true, color: "#6c757d", kind: "pad" }));
+  for (let i = 0; i < 3; i++) {
+    bodies.push(makeBox(980 + (i % 2) * 48, floorY - 21 - Math.floor(i / 2) * 43, 42, 42, { color: WOOD, kind: "crate" }));
   }
-  E.addBody(world, E.makeBox(1180, FLOOR_Y - 21, 56, 42, { material: "crate" }));
-  E.addBody(world, E.makeCircle(1060, FLOOR_Y - 18, 18, { material: "rubber", restitution: 0.7 }));
+  bodies.push(makeBox(1080, floorY - 21, 42, 42, { color: BRICK, kind: "brick" }));
+  bodies.push(makeBox(1080, floorY - 63, 42, 42, { color: BRICK2, kind: "brick" }));
+  // The car is a single sturdy body, painted in the renderer, with a
+  // self-drive assist handled by the game shell while it is upright.
+  const car = makeBox(90, 660, 96, 34, { color: "#118ab2", density: 1.6, friction: 0.8, kind: "car", label: "CAR" });
+  car.isCar = true;
+  bodies.push(car);
+  return bodies;
 }
 
-function buildDominoes(E, world) {
-  addStage(E, world);
-  // A winding run of dominoes with a starter slope and a prize bell.
-  for (let i = 0; i < 16; i++) {
-    const x = 190 + i * 52;
-    const y = FLOOR_Y - 44;
-    E.addBody(world, E.makeBox(x, y, 12, 88, { material: "domino", friction: 0.35 }));
+export function dominoScene() {
+  const bodies = [];
+  const floorY = 738;
+  for (let i = 0; i < 11; i++) {
+    bodies.push(makeBox(180 + i * 74, floorY - 42, 16, 84, { color: i % 2 ? "#06d6a0" : "#118ab2", kind: "domino" }));
   }
-  E.addBody(world, E.makeBox(120, FLOOR_Y - 120, 150, 14,
-    { isStatic: true, material: "ramp", angle: 0.22, friction: 0.2 }));
-  E.addBody(world, E.makeCircle(70, FLOOR_Y - 190, 18, { material: "wreck", density: 2.4 }));
-  E.addBody(world, E.makeCircle(1120, FLOOR_Y - 30, 30, { material: "gold", restitution: 0.5 }));
-  E.addBody(world, E.makeBox(1120, FLOOR_Y - 66, 70, 12, { material: "wood" }));
+  bodies.push(makeCircle(96, floorY - 26, 26, { color: STEEL, density: 3, kind: "wreckball", label: "●" }));
+  bodies.push(makeBox(1060, floorY - 20, 120, 40, { color: GOLD, kind: "crate", label: "GOAL" }));
+  return bodies;
 }
 
-const TWScenes = { buildTower, buildPyramid, buildCar, buildDominoes, addStage, FLOOR_Y, STAGE_W, STAGE_H };
-window.TWScenes = TWScenes;
+export const SCENES = {
+  tower: { title: "Brick Tower", build: towerScene },
+  pyramid: { title: "Pyramid", build: pyramidScene },
+  car: { title: "Car Jump", build: carJumpScene },
+  dominoes: { title: "Domino Run", build: dominoScene },
+};

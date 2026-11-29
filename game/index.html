@@ -1,83 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tumbleworks — a physics sandbox</title>
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: #0d1218; color: #dfe8f0;
-    font-family: system-ui, "Segoe UI", sans-serif;
-    display: flex; flex-direction: column; align-items: center;
+  html, body { margin: 0; padding: 0; background: #20303c; font-family: sans-serif; overflow: hidden; }
+  #wrap { position: relative; width: 1280px; height: 800px; margin: 0 auto; }
+  canvas { display: block; width: 1280px; height: 800px; }
+  #toolbar {
+    position: absolute; top: 0; left: 0; right: 0; min-height: 58px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 7px 10px; background: rgba(24, 36, 46, 0.92); color: #f1fa8c;
+    box-sizing: border-box;
   }
-  header {
-    width: 1280px; max-width: 100vw; padding: 10px 14px 6px;
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  }
-  header .brand { font-weight: 800; font-size: 20px; letter-spacing: 0.06em; color: #f4e9c8; margin-right: 10px; }
-  .group { display: flex; gap: 6px; align-items: center; }
-  .group .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #8fa6b8; margin: 0 2px 0 10px; }
+  #toolbar .brand { font-weight: bold; font-size: 19px; color: #ffd166; margin-right: 6px; }
+  #toolbar .group { display: flex; gap: 4px; align-items: center; margin-right: 8px; }
+  #toolbar .label { font-size: 11px; color: #9fb6c3; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 2px; }
   button {
-    background: #22303d; color: #dfe8f0; border: 1px solid #3a4c5e;
-    border-radius: 8px; padding: 7px 12px; font-size: 14px; cursor: pointer;
+    font: 13px sans-serif; padding: 6px 9px; border-radius: 7px; cursor: pointer;
+    border: 1px solid #4a6572; background: #2e4553; color: #e8f4f8;
   }
-  button:hover { background: #2c3f50; }
-  button.active { background: #8a6a1f; border-color: #e8b93c; color: #fff7dd; }
-  #stats { font-size: 14px; color: #a9bfd2; min-width: 150px; }
-  .chaos { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8fa6b8; }
-  .chaos .bar { width: 110px; height: 9px; background: #1a242e; border: 1px solid #3a4c5e; border-radius: 5px; overflow: hidden; }
-  #chaos-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #e8b93c, #e0584a); }
-  input[type="range"] { width: 130px; accent-color: #e8b93c; }
-  #stage {
-    width: 1280px; max-width: 100vw; height: auto; display: block;
-    border-top: 2px solid #3a4c5e; touch-action: none; cursor: crosshair;
-    background: #141c24;
+  button.active { background: #ffd166; color: #20303c; border-color: #ffd166; font-weight: bold; }
+  button.warn { background: #7a2e3a; border-color: #a44; }
+  #hud {
+    position: absolute; right: 10px; top: 66px; width: 168px;
+    background: rgba(24, 36, 46, 0.85); color: #e8f4f8; border-radius: 9px;
+    padding: 9px 11px; font-size: 13px; line-height: 1.55; box-sizing: border-box;
   }
-  footer { width: 1280px; max-width: 100vw; padding: 8px 14px 14px; font-size: 13px; color: #7e93a6; }
-  kbd { background: #22303d; border: 1px solid #3a4c5e; border-radius: 4px; padding: 0 5px; font-family: inherit; }
+  #chaos-track { height: 9px; background: #16222a; border-radius: 5px; overflow: hidden; margin-top: 3px; }
+  #chaos-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #06d6a0, #ffd166, #ef476f); }
+  input[type="range"] { width: 92px; vertical-align: middle; }
 </style>
 </head>
 <body>
-<header>
-  <span class="brand">TUMBLEWORKS</span>
-  <div class="group" role="toolbar" aria-label="Tools">
-    <button data-tool="grab" class="active">✥ Grab</button>
-    <button data-tool="box">▦ Crate</button>
-    <button data-tool="ball">● Steel ball</button>
-    <button data-tool="plank">▬ Plank</button>
-    <button data-tool="balloon">◎ Bouncy ball</button>
-    <button data-tool="bomb">✸ Bomb</button>
-    <button data-tool="erase">⌫ Erase</button>
+<div id="wrap">
+  <canvas id="stage" width="1280" height="800"></canvas>
+  <div id="toolbar">
+    <span class="brand">🏗️ TUMBLEWORKS</span>
+    <span class="group"><span class="label">Tool</span>
+      <button data-tool="grab" class="active">✋ Grab</button>
+      <button data-tool="crate">📦 Crate</button>
+      <button data-tool="steel">⚙️ Steel ball</button>
+      <button data-tool="plank">🪵 Plank</button>
+      <button data-tool="bouncy">🔴 Bouncy</button>
+      <button data-tool="bomb">💣 Bomb</button>
+      <button data-tool="erase">🧹 Erase</button>
+    </span>
+    <span class="group"><span class="label">Scene</span>
+      <button data-scene="tower" class="active">Tower</button>
+      <button data-scene="pyramid">Pyramid</button>
+      <button data-scene="car">Car jump</button>
+      <button data-scene="dominoes">Dominoes</button>
+    </span>
+    <span class="group"><span class="label">Gravity</span>
+      <input id="gravity" type="range" min="-1500" max="3000" step="50" value="1500">
+      <button id="btn-flip">Flip G</button>
+      <button id="btn-bomb" class="warn">💥 Topple it!</button>
+    </span>
   </div>
-  <div class="group">
-    <span class="label">Scenes</span>
-    <button data-scene="tower" class="active">Tower</button>
-    <button data-scene="pyramid">Pyramid</button>
-    <button data-scene="car">Car jump</button>
-    <button data-scene="dominoes">Dominoes</button>
+  <div id="hud">
+    <div id="stat-parts">Parts: 0</div>
+    <div id="stat-moved">Moved: 0</div>
+    <div id="stat-chaos">CHAOS 0%</div>
+    <div id="chaos-track"><div id="chaos-fill"></div></div>
+    <div style="margin-top:6px;color:#9fb6c3;font-size:12px;">Build it. Break it.<br>Count the rubble.</div>
   </div>
-  <div class="group">
-    <button id="btn-pause">Pause</button>
-    <button id="btn-clear">Clear parts</button>
-    <button id="btn-reset">Reset scene</button>
-  </div>
-  <div class="group">
-    <span class="label">Gravity <span id="gravity-val">1500</span></span>
-    <input id="gravity" type="range" min="-1500" max="3000" step="50" value="1500">
-  </div>
-  <span id="stats"></span>
-  <div class="chaos">CHAOS <span class="bar"><span id="chaos-fill"></span></span></div>
-</header>
-<canvas id="stage" width="1280" height="800"></canvas>
-<footer>
-  Drag parts with the Grab tool and let go mid-swing to throw them. Keys:
-  <kbd>1</kbd>–<kbd>6</kbd> tools, <kbd>Space</kbd> pause, <kbd>G</kbd> flip gravity,
-  <kbd>C</kbd> clear, <kbd>R</kbd> reset. Build something tall — then bring it down.
-</footer>
-<script src="src/engine.js"></script>
-<script src="src/scenes.js"></script>
-<script src="src/game.js"></script>
+</div>
+<script type="module" src="src/game.js"></script>
 </body>
 </html>

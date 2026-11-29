@@ -1,27 +1,21 @@
-// Entry program for make.fun: Make the best physics sandbox game.
-//
-// The game is this directory's game/ folder: plain static files a
-// desktop browser loads offline (game/index.html plus its classic
-// scripts, no library, no network). This program hands the entry in:
-// it copies game/ and screenshots/ to the output directory and writes
-// dossier.json there with buildDossier from the vendored make.fun
-// library, under the scorer's caps. Outside the grader's container,
-// MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-
+// Tumbleworks hand-in program (Node 22, standard library only).
+// Copies the static game and its screenshots beside this file into
+// the output directory, then writes dossier.json with the vendored
+// make.fun library so the judge reads exactly what was built here.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildDossier, DossierError, type DossierCaps } from "./vendor/makefun-game.ts";
+import { buildDossier, type DossierCaps } from "./vendor/makefun-game.ts";
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const rootDir = fileURLToPath(new URL(".", import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, "game"), join(out, "game"), { recursive: true });
-mkdirSync(join(out, "screenshots"), { recursive: true });
-if (existsSync(join(here, "screenshots"))) {
-  cpSync(join(here, "screenshots"), join(out, "screenshots"), { recursive: true });
+mkdirSync(outputDir, { recursive: true });
+cpSync(join(rootDir, "game"), join(outputDir, "game"), { recursive: true });
+mkdirSync(join(outputDir, "screenshots"), { recursive: true });
+const shotsHere = join(rootDir, "screenshots");
+if (existsSync(shotsHere)) {
+  cpSync(shotsHere, join(outputDir, "screenshots"), { recursive: true });
 }
 
 const caps: DossierCaps = {
@@ -32,14 +26,6 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
-try {
-  writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
-  console.log("wrote dossier.json for Tumbleworks");
-} catch (err) {
-  if (err instanceof DossierError) {
-    console.error("dossier refused:", err.message);
-    process.exitCode = 1;
-  } else {
-    throw err;
-  }
-}
+const dossierBytes = buildDossier(outputDir, caps);
+writeFileSync(join(outputDir, "dossier.json"), dossierBytes);
+console.log(`Tumbleworks: dossier.json written (${dossierBytes.length} bytes)`);
